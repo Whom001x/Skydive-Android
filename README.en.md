@@ -1,0 +1,72 @@
+# Skydive Android
+
+[简体中文](README.md) · **English**
+
+Skydive Android is an unofficial Kotlin client for Skydive. Describe a task by voice or text, share your screen, and follow the assistant's replies in a floating bubble. With your permission, the assistant can tap, swipe, drag, and type on your device.
+
+**[Download the 0.8.5 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.5/Skydive-0.8.5-clean.apk)** · [Release notes and SHA-256](https://github.com/Whom001x/Skydive-Android/releases/tag/v0.8.5) · [MIT license](LICENSE)
+
+Android 8.0 or later is required. The package name is `app.skydive.companion`, so you can install this build alongside the earlier test app. The two apps have separate settings and permissions.
+
+## Screenshots
+
+<p align="center">
+  <a href="docs/images/home-light.png"><img src="docs/images/home-light.png" width="36%" alt="Task input and Start session button in light mode"></a>
+  &nbsp;&nbsp;
+  <a href="docs/images/cloud-dark.png"><img src="docs/images/cloud-dark.png" width="36%" alt="Floating Skydive cloud over the home screen in dark mode"></a>
+</p>
+
+The light home screen (left) and the cloud overlay in dark mode (right) were captured on a ZTE A2023P running earlier test builds. The 0.8.5 clean release removes the session log entry shown here.
+
+## First session
+
+The app interface is in Simplified Chinese. The steps below include the labels you'll see on screen. You'll need your own account with access to Skydive, an access token, and an account ID. This project provides no credentials or sign-in service.
+
+1. **Connect your account.** Open **Skydive 助手** and tap **连接设置** (Connection settings). Enter your **访问令牌** (access token) and **账号 ID** (account ID). Tap **保存设置** (Save).
+2. **Enable device control.** Tap **打开无障碍设置** (Open accessibility settings) and enable the service for **Skydive 助手**. To see controls over other apps, choose **云朵** (Cloud) or **胶囊** (Pill) under **悬浮窗** (Overlay) and allow the app to display over other apps.
+3. **Try a small task.** Enter “Open Calculator and calculate 12 × 7.” Leave **连接后自动发送** (Send on connect) enabled to submit it when the session starts. If you prefer to review the task first, turn it off and tap **发送任务** (Send task) when you're ready.
+4. **Start sharing.** Tap **开始会话** (Start session). Grant microphone access only if you want voice input. Check the screen-sharing scope in the Android prompt before confirming. If you cancel screen sharing, the session won't start.
+5. **Stay in control.** Watch the actions as they happen. You can send follow-up instructions in the same session. To stop, tap **结束** (End) in the app or use the overlay's stop button. You can disable the accessibility service in Android settings after use.
+
+## Controls
+
+| On-screen label | What it does |
+| --- | --- |
+| 画面上限 · Frame rate | Caps screen capture at 30 fps by default or 15 fps if selected. The client lowers the rate under network congestion and prioritizes the newest frame. |
+| 鼠标速度 · Gesture speed | Choose **慢速** (Deliberate), **默认** (Default), or **最快** (Fastest). This changes local gesture timing. Model speed is controlled separately by the service. |
+| 悬浮窗 · Overlay | Switch between the cloud and pill controls, enter text, or view replies. Long-press the microphone in the pill to mute or unmute it during a voice session. |
+| Skydive 额度 · Usage | Tap to refresh the remaining Skydive allowance and reset times when available. |
+
+## Privacy and limitations
+
+- The client contacts ChatGPT to check usage and establish a WebRTC session. It sends your instructions, shared screen content, and microphone audio when enabled. Keep passwords, payment screens, and private messages out of the shared area.
+- The accessibility service can perform gestures and read the focused input field when entering text. Screen capture and gesture execution run separately. The client filters some stale commands, but actions can still repeat or miss their target. End the session if anything unexpected happens.
+- The app encrypts your credentials on the device with a key held in Android Keystore. It keeps local session state in memory. Never include tokens, account details, connection data, or private screenshots in bug reports.
+- Use this app only on devices and services you have permission to control. The project is independent of OpenAI. Service access, usage limits, and interface availability can change.
+
+## Build from source
+
+Use JDK 21, Android SDK Platform 36, and Android SDK Build Tools 36.0.0. Set `ANDROID_HOME` or specify `sdk.dir` in a local `local.properties` file. The repository includes the Gradle 8.13 Wrapper.
+
+Run the appropriate command from the repository root.
+
+| Platform | Installable debug APK | Unsigned release APK |
+| --- | --- | --- |
+| Windows PowerShell | `.\gradlew.bat :app:assembleDebug` | `.\gradlew.bat :app:assembleRelease` |
+| macOS or Linux | `./gradlew :app:assembleDebug` | `./gradlew :app:assembleRelease` |
+
+The APKs appear under `app/build/outputs/apk/`. Sign release builds with your own key before distribution. Android requires a matching signing key to update an existing installation of this package.
+
+## Source guide
+
+| Area | Files |
+| --- | --- |
+| Home screen and overlay | [MainActivity.kt](app/src/main/java/app/skydive/companion/MainActivity.kt) · [FloatingOverlayService.kt](app/src/main/java/app/skydive/companion/FloatingOverlayService.kt) |
+| WebRTC sessions and usage | [SkydiveClient.kt](app/src/main/java/app/skydive/companion/SkydiveClient.kt) · [SkydiveUsage.kt](app/src/main/java/app/skydive/companion/SkydiveUsage.kt) |
+| Screen capture and frame scheduling | [ScreenCaptureService.kt](app/src/main/java/app/skydive/companion/ScreenCaptureService.kt) · [ScreenFramePump.kt](app/src/main/java/app/skydive/companion/ScreenFramePump.kt) |
+| Gestures and stale commands | [SkydiveAccessibilityService.kt](app/src/main/java/app/skydive/companion/SkydiveAccessibilityService.kt) · [FreshActionGate.kt](app/src/main/java/app/skydive/companion/FreshActionGate.kt) |
+| Credentials and session state | [AccountStore.kt](app/src/main/java/app/skydive/companion/AccountStore.kt) · [SessionMemory.kt](app/src/main/java/app/skydive/companion/SessionMemory.kt) |
+
+## License
+
+The project's original code is available under the [MIT license](LICENSE). The Gradle Wrapper, WebRTC, OkHttp, and other third-party components retain their respective licenses.

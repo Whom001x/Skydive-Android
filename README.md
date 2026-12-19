@@ -1,10 +1,24 @@
 # Skydive Android
 
+**简体中文** · [English](README.en.md)
+
+An unofficial Android client for Skydive. Give instructions by voice or text, watch replies appear over your apps, and stop the session at any time. [Read the English setup guide →](README.en.md#first-session)
+
 一个用 Kotlin 编写的非官方 Android 客户端。你可以通过文字或语音描述任务，实时查看模型回复，并在授权后让助手操作手机。
 
 **[下载 0.8.5 干净版 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.5/Skydive-0.8.5-clean.apk)** · [版本记录](https://github.com/Whom001x/Skydive-Android/releases) · [MIT 许可证](LICENSE)
 
 支持 Android 8.0 及以上。包名为 `app.skydive.companion`，可以与早期测试版共存。安装包不含账号、访问令牌或签名私钥。
+
+## 真机截图
+
+<p align="center">
+  <a href="docs/images/home-light.png"><img src="docs/images/home-light.png" width="36%" alt="浅色模式下的任务输入框和开始会话按钮"></a>
+  &nbsp;&nbsp;
+  <a href="docs/images/cloud-dark.png"><img src="docs/images/cloud-dark.png" width="36%" alt="深色模式下的 Skydive 云朵悬浮窗"></a>
+</p>
+
+左图为浅色首页，右图为深色模式下的云朵悬浮窗。两张截图均来自中兴 ZTE A2023P 上的早期测试版。0.8.5 干净版已移除图中的「会话日志」入口。
 
 ## 主要功能
 
