@@ -11,7 +11,7 @@ Android 8.0 or later is required. The package name is `app.skydive.companion`, s
 ## Screenshots
 
 <p align="center">
-  <a href="docs/images/home-light.png"><img src="docs/images/home-light.png" width="36%" alt="Light home screen with the cloud overlay, a 30 fps cap, and the Fastest gesture setting"></a>
+  <a href="docs/images/home-light-0.8.5.png"><img src="docs/images/home-light-0.8.5.png" width="36%" alt="Light home screen with the cloud overlay, a 30 fps cap, and the Fastest gesture setting"></a>
   &nbsp;&nbsp;
   <a href="docs/images/cloud-dark.png"><img src="docs/images/cloud-dark.png" width="36%" alt="Floating Skydive cloud over the home screen in dark mode"></a>
 </p>

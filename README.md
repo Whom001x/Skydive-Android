@@ -13,7 +13,7 @@ An unofficial Android client for Skydive. Give instructions by voice or text, wa
 ## 真机截图
 
 <p align="center">
-  <a href="docs/images/home-light.png"><img src="docs/images/home-light.png" width="36%" alt="浅色首页上的云朵悬浮窗，画面上限已选 30 帧，鼠标速度已选最快"></a>
+  <a href="docs/images/home-light-0.8.5.png"><img src="docs/images/home-light-0.8.5.png" width="36%" alt="浅色首页上的云朵悬浮窗，画面上限已选 30 帧，鼠标速度已选最快"></a>
   &nbsp;&nbsp;
   <a href="docs/images/cloud-dark.png"><img src="docs/images/cloud-dark.png" width="36%" alt="深色模式下的 Skydive 云朵悬浮窗"></a>
 </p>
