@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Skydive 助手</string>
+    <string name="accessibility_description">会话期间，Skydive 助手根据你的任务和共享画面执行点击、滑动和文字输入。输入文字时会读取当前输入框。可在应用或悬浮窗中结束会话。</string>
+</resources>

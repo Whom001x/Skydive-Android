@@ -1,0 +1,53 @@
+# Skydive Android
+
+一个用 Kotlin 编写的非官方 Android 客户端。你可以通过文字或语音描述任务，实时查看模型回复，并在授权后让助手操作手机。
+
+**[下载 0.8.5 干净版 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.5/Skydive-0.8.5-clean.apk)** · [版本记录](https://github.com/Whom001x/Skydive-Android/releases) · [MIT 许可证](LICENSE)
+
+支持 Android 8.0 及以上。包名为 `app.skydive.companion`，可以与早期测试版共存。安装包不含账号、访问令牌或签名私钥。
+
+## 主要功能
+
+- **实时画面** 通过 WebRTC 传输屏幕，默认上限为 30 帧，也可选 15 帧。网络拥堵时自动降低帧率，优先发送最新画面。
+- **连续操作** 画面采集和手势执行分开处理，过滤部分过期指令，支持点击、滑动、拖动和输入文字。
+- **悬浮窗** 可选云朵和胶囊两种样式，支持文字输入、麦克风控制和模型回复气泡。
+- **速度和额度** 提供三档本机手势速度，查询 Skydive 额度。手势速度只影响手机上的动作耗时。
+
+## 开始使用
+
+1. 安装 APK，打开「Skydive 助手」。进入「连接设置」，填写你自己有权使用的访问令牌和账号 ID。项目不提供账号或登录服务。
+2. 在系统设置中开启本应用的无障碍服务。如需在其他应用上显示云朵或胶囊，请允许悬浮窗。
+3. 输入一个简单任务，点「开始会话」。按需授予麦克风权限，确认屏幕共享范围。首次测试建议只在计算器等无敏感信息的页面进行。
+4. 操作期间请保持观察，遇到误操作立即结束会话。使用完毕后可在系统设置中关闭无障碍服务。
+
+## 隐私和限制
+
+- 应用会向 ChatGPT 服务请求额度并建立实时会话。会话会传输共享画面、任务内容，以及启用麦克风时的音频。请勿在会话中打开支付页面、密码管理器等敏感内容。
+- 无障碍服务可执行手势并读取当前输入框以输入文字。自动操作可能重复或偏离目标，请仅在你有权控制的设备和应用中使用。
+- 账号凭据经 Android Keystore 密钥加密后保存在本机。会话状态在内存中处理。请勿将令牌、账号信息、原始连接数据或私人截图提交到 Issue。
+- 本项目与 OpenAI 无官方关联。服务接口、账号权限和额度可能变化，客户端无法保证所有账号均可用。使用前请确认你有相应的服务访问权限。
+
+## 从源码构建
+
+准备 JDK 21、Android SDK Platform 36 和 Build Tools 36.0.0。设置 `ANDROID_HOME` 或在本地 `local.properties` 中指定 `sdk.dir`。仓库已包含 Gradle 8.13 Wrapper。
+
+| 平台 | 构建可安装的调试包 | 构建未签名的正式包 |
+| --- | --- | --- |
+| Windows PowerShell | `.\gradlew.bat :app:assembleDebug` | `.\gradlew.bat :app:assembleRelease` |
+| macOS / Linux | `./gradlew :app:assembleDebug` | `./gradlew :app:assembleRelease` |
+
+构建产物在 `app/build/outputs/apk/`。自行分发正式包时需使用自己的密钥签名。不同签名的安装包无法覆盖安装。
+
+## 代码入口
+
+源码位于 [app/src/main/java/app/skydive/companion](app/src/main/java/app/skydive/companion)。
+
+| 模块 | 入口 |
+| --- | --- |
+| 界面、悬浮窗 | `MainActivity.kt`、`FloatingOverlayService.kt` |
+| 实时连接、额度 | `SkydiveClient.kt`、`SkydiveUsage.kt` |
+| 屏幕采集、帧调度 | `ScreenCaptureService.kt`、`ScreenFramePump.kt` |
+| 动作执行、过期检查 | `SkydiveAccessibilityService.kt`、`FreshActionGate.kt` |
+| 本机凭据、会话状态 | `AccountStore.kt`、`SessionMemory.kt` |
+
+本项目原创代码采用 [MIT 许可证](LICENSE)。Gradle Wrapper、WebRTC、OkHttp 和其他第三方组件保留各自的许可证。
