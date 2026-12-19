@@ -11,12 +11,12 @@ Android 8.0 or later is required. The package name is `app.skydive.companion`, s
 ## Screenshots
 
 <p align="center">
-  <a href="docs/images/home-light.png"><img src="docs/images/home-light.png" width="36%" alt="Task input and Start session button in light mode"></a>
+  <a href="docs/images/home-light.png"><img src="docs/images/home-light.png" width="36%" alt="Light home screen with the cloud overlay, a 30 fps cap, and the Fastest gesture setting"></a>
   &nbsp;&nbsp;
   <a href="docs/images/cloud-dark.png"><img src="docs/images/cloud-dark.png" width="36%" alt="Floating Skydive cloud over the home screen in dark mode"></a>
 </p>
 
-The light home screen (left) and the cloud overlay in dark mode (right) were captured on a ZTE A2023P running earlier test builds. The 0.8.5 clean release removes the session log entry shown here.
+The left screenshot shows the 0.8.5 test build in light mode with the frame rate capped at 30 fps. The right shows the cloud overlay in dark mode on an earlier build. Both were captured on a ZTE A2023P. The 0.8.5 clean release omits the session log entry shown here.
 
 ## First session
 

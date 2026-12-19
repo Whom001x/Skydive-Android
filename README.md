@@ -13,12 +13,12 @@ An unofficial Android client for Skydive. Give instructions by voice or text, wa
 ## 真机截图
 
 <p align="center">
-  <a href="docs/images/home-light.png"><img src="docs/images/home-light.png" width="36%" alt="浅色模式下的任务输入框和开始会话按钮"></a>
+  <a href="docs/images/home-light.png"><img src="docs/images/home-light.png" width="36%" alt="浅色首页上的云朵悬浮窗，画面上限已选 30 帧，鼠标速度已选最快"></a>
   &nbsp;&nbsp;
   <a href="docs/images/cloud-dark.png"><img src="docs/images/cloud-dark.png" width="36%" alt="深色模式下的 Skydive 云朵悬浮窗"></a>
 </p>
 
-左图为浅色首页，右图为深色模式下的云朵悬浮窗。两张截图均来自中兴 ZTE A2023P 上的早期测试版。0.8.5 干净版已移除图中的「会话日志」入口。
+左图为 0.8.5 测试版的浅色首页，画面上限设为 30 帧。右图为早期测试版的深色云朵悬浮窗。两张图均在中兴 ZTE A2023P 上截取。0.8.5 干净版已移除图中的「会话日志」入口。
 
 ## 主要功能
 
