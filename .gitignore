@@ -25,6 +25,7 @@ signing.properties
 *.db
 *.sqlite
 *.mp4
+!/docs/media/skydive-reaction-10.mp4
 *.webm
 *.har
 captures/

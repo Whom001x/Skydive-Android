@@ -10,15 +10,21 @@ An unofficial Android client for Skydive. Give instructions by voice or text, wa
 
 支持 Android 8.0 及以上。包名为 `app.skydive.companion`，可以与早期测试版共存。安装包不含账号、访问令牌或签名私钥。
 
-## 真机截图
+## 真机演示
+
+**[下载变色反应测试视频（MP4，37 秒）](https://github.com/Whom001x/Skydive-Android/raw/refs/heads/main/docs/media/skydive-reaction-10.mp4)** · 10 次全部命中，0 次抢点，0 次漏点，中位数 **702 毫秒**。
 
 <p align="center">
-  <a href="docs/images/home-light-0.8.5.png"><img src="docs/images/home-light-0.8.5.png" width="36%" alt="浅色首页上的云朵悬浮窗，画面上限已选 30 帧，鼠标速度已选最快"></a>
+  <a href="docs/images/home-light-0.8.5.png"><img src="docs/images/home-light-0.8.5.png" width="30%" alt="浅色首页上的云朵悬浮窗，画面上限已选 30 帧，鼠标速度已选最快"></a>
   &nbsp;&nbsp;
-  <a href="docs/images/cloud-dark.png"><img src="docs/images/cloud-dark.png" width="36%" alt="深色模式下的 Skydive 云朵悬浮窗"></a>
+  <a href="docs/images/cloud-dark.png"><img src="docs/images/cloud-dark.png" width="30%" alt="深色模式下的 Skydive 云朵悬浮窗"></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/Whom001x/Skydive-Android/raw/refs/heads/main/docs/media/skydive-reaction-10.mp4"><img src="docs/images/reaction-10.gif" width="30%" alt="变色反应测试录像预览，红色等待，绿色点击，连续命中 10 次"></a>
 </p>
 
-左图为 0.8.5 测试版的浅色首页，画面上限设为 30 帧。右图为早期测试版的深色云朵悬浮窗。两张图均在中兴 ZTE A2023P 上截取。0.8.5 干净版已移除图中的「会话日志」入口。
+右侧动图是中兴 ZTE A2023P 上的一轮实测。屏幕随机变绿后，Skydive 点击屏幕中央。手机从绘制绿色画面开始计时，到收到触屏按下事件为止。录像使用安卓调试版，画面上限为 15 帧，手势速度为「最快」，推理强度为「轻量」。结果仅代表本轮。
+
+左图是同一手机上 0.8.5 测试版的浅色首页，画面上限设为 30 帧。中图是早期测试版的深色云朵悬浮窗。干净版已移除左图中的「会话日志」入口。
 
 ## 主要功能
 
