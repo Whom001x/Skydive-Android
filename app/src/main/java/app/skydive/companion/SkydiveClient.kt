@@ -156,11 +156,11 @@ class SkydiveClient(
     private var effort = "xhigh"
     private var startMuted = false
     private val settings by lazy { appContext.getSharedPreferences("skydive_settings",Context.MODE_PRIVATE) }
-    var frameCap=if(appContext.getSharedPreferences("skydive_settings",Context.MODE_PRIVATE).getInt("fpsLimit",30)==15)15 else 30
+    var frameCap = VideoAdmission.normalizeCap(settings.getInt("fpsLimit", VideoAdmission.DEFAULT_CAP))
         private set
     fun chooseFrameCap(value:Int) {
-        frameCap=if(value==15)15 else 30
-        appContext.getSharedPreferences("skydive_settings",Context.MODE_PRIVATE).edit().putInt("fpsLimit",frameCap).apply()
+        frameCap = VideoAdmission.normalizeCap(value)
+        settings.edit().putInt("fpsLimit", frameCap).apply()
         setRate()
     }
     private fun setRate() {

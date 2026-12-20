@@ -6,6 +6,36 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VideoAdmissionTest {
+    @Test fun preservesSupportedSettingsAndDefaultsUnknownValuesToThirty() {
+        assertEquals(listOf(8, 15, 30), VideoAdmission.frameCaps)
+        for (cap in VideoAdmission.frameCaps) {
+            assertEquals(cap, VideoAdmission.normalizeCap(cap))
+        }
+        for (invalid in listOf(-1, 0, 5, 10, 60)) {
+            assertEquals(30, VideoAdmission.normalizeCap(invalid))
+        }
+    }
+
+    @Test fun eightFpsRemainsTheCeilingDuringBackoffAndRecovery() {
+        val state = VideoAdmission()
+        state.sample("v", 0, 0.0, 0, 900_000)
+        assertEquals(VideoAdmission.Budget(8, 545_000), state.budget(8))
+        assertEquals(state.senderBitrateBps(15), state.senderBitrateBps(8))
+        val bandwidth = listOf(450_000L, 300_000L, 200_000L)
+        bandwidth.forEachIndexed { i, bps ->
+            val n = i + 1L
+            assertTrue(state.sample("v", n, 0.0, n, bps, 0))
+            assertEquals(i + 1, state.level)
+            assertEquals(if (state.level == 3) 5 else 8, state.budget(8).fps)
+        }
+        for (n in 4L..15L) {
+            state.sample("v", n, 0.0, n, 900_000, 0)
+            assertEquals(if (n < 7) 5 else 8, state.budget(8).fps)
+        }
+        assertEquals(0, state.level)
+        assertEquals(8, state.budget(8).fps)
+    }
+
     @Test fun adaptsToQueueGrowthAndRecoversOneStepAtATime() {
         val state = VideoAdmission()
         assertFalse(state.sample("v", 100, 0.0, 10, -1))

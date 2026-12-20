@@ -344,26 +344,29 @@ class MainActivity : Activity() {
                 compoundDrawablePadding=dp(12)
             },0,wrap,weight=1f)
         }
-        val caps=listOf(15,30).map { fps ->
+        val capWidth = dp(if (resources.configuration.screenWidthDp < 360) 48 else 58)
+        val caps = VideoAdmission.frameCaps.associateWith { fps ->
             label("$fps 帧",14,colors.link,true).apply {
                 gravity=Gravity.CENTER
                 contentDescription="自适应，最高每秒 $fps 帧"
                 fpsRow.space(6)
-                fpsRow.put(this,dp(72),dp(48))
+                fpsRow.put(this,capWidth,dp(48))
             }
         }
         fun showCap(){
-            caps.forEachIndexed { index,btn ->
-                val selected=client.frameCap==if(index==0)15 else 30
+            caps.forEach { (fps,btn) ->
+                val selected = client.frameCap == fps
                 btn.isSelected=selected
                 btn.setTextColor(if(selected)Color.WHITE else colors.link)
                 btn.background=ripple(if(selected)colors.action else colors.panel,14)
             }
         }
-        caps.forEachIndexed { index,btn -> btn.setOnClickListener {
-            client.chooseFrameCap(if(index==0)15 else 30)
-            showCap()
-        } }
+        caps.forEach { (fps,btn) ->
+            btn.setOnClickListener {
+                client.chooseFrameCap(fps)
+                showCap()
+            }
+        }
         showCap()
         tools.put(fpsRow)
         lateinit var speedLabel:TextView
@@ -589,7 +592,7 @@ class MainActivity : Activity() {
             readConfig();quotaText="";modelPlan="未知";home()
             message(if(SkydiveRuntime.status=="idle") "设置已保存" else "设置将在下次会话生效")
         } },top=20)
-        fields.put(label("Skydive  0.8.8",13,colors.sub).apply {gravity=Gravity.CENTER},top=32)
+        fields.put(label("Skydive  0.8.9",13,colors.sub).apply {gravity=Gravity.CENTER},top=32)
     }
     private fun toggleOverlay(cloud:Boolean) {
         val intent=Intent(this,FloatingOverlayService::class.java)

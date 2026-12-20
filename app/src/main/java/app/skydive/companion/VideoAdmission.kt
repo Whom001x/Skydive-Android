@@ -2,6 +2,13 @@ package app.skydive.companion
 
 /** Bounded response to sender queue growth. Runs only on the main thread. */
 internal class VideoAdmission {
+    companion object {
+        const val DEFAULT_CAP = 30
+        val frameCaps = listOf(8, 15, DEFAULT_CAP)
+
+        fun normalizeCap(value: Int): Int = if (value in frameCaps) value else DEFAULT_CAP
+    }
+
     data class Budget(val fps: Int, val bps: Int)
     var level = 0
         private set
@@ -23,8 +30,8 @@ internal class VideoAdmission {
         return when (level) {
             3 -> Budget(5, 180_000)
             2 -> Budget(8, 275_000)
-            1 -> Budget(if (fast) 15 else 10, 400_000)
-            else -> Budget(if (fast) 30 else 15, if (fast) 650_000 else 545_000)
+            1 -> Budget(minOf(cap, if (fast) 15 else 10), 400_000)
+            else -> Budget(cap, if (fast) 650_000 else 545_000)
         }
     }
 

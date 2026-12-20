@@ -6,7 +6,7 @@ An unofficial Android client for Skydive. Give instructions by voice or text, wa
 
 一个用 Kotlin 编写的非官方 Android 客户端。你可以通过文字或语音描述任务，实时查看模型回复，并在授权后让助手操作手机。
 
-**[下载 0.8.8 干净版 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.8/Skydive-0.8.8-clean.apk)** · [版本记录](https://github.com/Whom001x/Skydive-Android/releases) · [MIT 许可证](LICENSE)
+**[下载 0.8.9 干净版 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.9/Skydive-0.8.9-clean.apk)** · [版本记录](https://github.com/Whom001x/Skydive-Android/releases) · [MIT 许可证](LICENSE)
 
 支持 Android 8.0 及以上。包名为 `app.skydive.companion`，可以与早期测试版共存。安装包不含账号、访问令牌或签名私钥。
 
@@ -22,7 +22,8 @@ An unofficial Android client for Skydive. Give instructions by voice or text, wa
 
 ## 主要功能
 
-- **实时画面** 通过 WebRTC 传输屏幕，默认上限为 30 帧，也可选 15 帧。应用约每 100 毫秒检查发送队列、丢包与可用上行带宽：忽略初始未确认的 300 kbps 探测值，零丢包关键帧突发时优先降帧排空而非压死码率，出现真实丢包或低带宽时同步降低帧率与码率，网络恢复后逐档提速。
+- **画面上限** 可选每秒 **8、15 或 30 帧**，默认 30 帧。会话中可以切换，应用会记住上次选择。升级后会保留原有的 15 或 30 帧设置。
+- **网络自适应** 应用约每 100 毫秒检查 WebRTC 发送队列、丢包和可用上行带宽。画面静止时实际帧率可能更低。网络拥堵时，即使选了 8 帧，也可以降到 5 帧。网络恢复后，帧率逐档回升，最高到所选上限。
 - **连续操作** 画面采集和手势执行分开处理。检测到窗口切换后，应用跳过短暂过渡帧并拒绝基于旧窗口画面的输入，同时保持静止画面心跳不断流；停止和抬手指令始终可用。
 - **协议对齐** 过期被拒指令改为上报 `skipped / stale_context`；成功动作使用开始执行时的单调时间戳；批量后台上报 `telemetry.report`（启动与动作耗时），不阻塞动作回执。
 - **推理强度** 开始会话前，可选「原设置 · xhigh」或「轻量 · low」。默认沿用 xhigh。轻量模式可能缩短部分任务的等待，也可能影响复杂任务的准确率。两个选项都使用同一模型，不改变账号权限。

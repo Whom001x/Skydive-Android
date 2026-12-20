@@ -4,7 +4,7 @@
 
 Skydive Android is an unofficial Kotlin client for Skydive. Describe a task by voice or text, share your screen, and follow the assistant's replies in a floating bubble. With your permission, the assistant can tap, swipe, drag, and type on your device.
 
-**[Download the 0.8.8 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.8/Skydive-0.8.8-clean.apk)** · [Release notes and SHA-256](https://github.com/Whom001x/Skydive-Android/releases/tag/v0.8.8) · [MIT license](LICENSE)
+**[Download the 0.8.9 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.9/Skydive-0.8.9-clean.apk)** · [Release notes and SHA-256](https://github.com/Whom001x/Skydive-Android/releases/tag/v0.8.9) · [MIT license](LICENSE)
 
 Android 8.0 or later is required. The package name is `app.skydive.companion`, so you can install this build alongside the earlier test app. The two apps have separate settings and permissions.
 
@@ -32,12 +32,14 @@ The app interface is in Simplified Chinese. The steps below include the labels y
 
 | On-screen label | What it does |
 | --- | --- |
-| 画面上限 · Frame rate | Choose a 30 fps cap (default) or 15 fps. The app checks send queue delay, packet loss, and available uplink roughly every 100 ms. It ignores the unconfirmed initial 300 kbps probe before RTCP arrives, lowers frame rate first to drain zero-loss keyframe bursts without choking bitrate, backs off both frame rate and bitrate on real packet loss or low bandwidth, and restores them in stages. |
+| 画面上限 · Frame rate | Choose **8, 15, or 30 fps** (default 30). You can switch during a session. The app remembers your choice and keeps your existing 15 or 30 fps setting when you upgrade. |
 | 推理强度 · Reasoning effort | Before starting a session, choose **原设置** (xhigh, default) or **轻量** (low). Low may reduce delays on some tasks and reduce accuracy on complex tasks. Both modes use the same model and account permissions. |
 | 会话开始时的麦克风 · Microphone at startup | Select **静音** to start the next session muted. If you granted microphone access, you can unmute from the overlay during the session. |
 | 鼠标速度 · Gesture speed | Choose **慢速** (Deliberate), **默认** (Default), or **最快** (Fastest). This changes local gesture timing. Model speed is controlled separately by the service. |
 | 悬浮窗 · Overlay | Switch between the cloud and pill controls, enter text, or view replies. Long-press the microphone in the pill to mute or unmute it during a voice session. |
 | Skydive 额度 · Usage | Tap to refresh the remaining Skydive allowance and reset times when available. |
+
+The app checks the WebRTC send queue, packet loss, and available upload bandwidth about every 100 ms. A static screen can use fewer frames. If the network is congested, even the 8 fps setting can drop to 5 fps. As the connection recovers, the frame rate increases in steps up to your selected cap.
 
 ## Privacy and limitations
 
