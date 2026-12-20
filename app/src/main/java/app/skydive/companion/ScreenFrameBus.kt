@@ -22,10 +22,19 @@ object ScreenFrameBus {
     @Volatile var latestFreshMs=0L
         private set
     private val gate=Any()
+    @Volatile var focusBarrierMs = 0L
+        private set
+
+    internal fun focusChanged(atMs: Long) {
+        if (active == null) return
+        focusBarrierMs = maxOf(focusBarrierMs,atMs)
+        requestFresh()
+    }
 
     internal fun attach(source:ScreenFramePump,w:Int,h:Int,sw:Int,sh:Int) {
         synchronized(gate) {
             active=source
+            focusBarrierMs=0L
             latestFreshMs=0L
             frameWidth=w;frameHeight=h
             realWidth=sw;realHeight=sh
@@ -37,6 +46,7 @@ object ScreenFrameBus {
         synchronized(gate) {
             if(active!==source)return
             active=null
+            focusBarrierMs=0L
             latestFreshMs=0L
             frameWidth=0;frameHeight=0;realWidth=0;realHeight=0
             capturing=false

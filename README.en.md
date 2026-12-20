@@ -4,7 +4,7 @@
 
 Skydive Android is an unofficial Kotlin client for Skydive. Describe a task by voice or text, share your screen, and follow the assistant's replies in a floating bubble. With your permission, the assistant can tap, swipe, drag, and type on your device.
 
-**[Download the 0.8.5 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.5/Skydive-0.8.5-clean.apk)** · [Release notes and SHA-256](https://github.com/Whom001x/Skydive-Android/releases/tag/v0.8.5) · [MIT license](LICENSE)
+**[Download the 0.8.6 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.6/Skydive-0.8.6-clean.apk)** · [Release notes and SHA-256](https://github.com/Whom001x/Skydive-Android/releases/tag/v0.8.6) · [MIT license](LICENSE)
 
 Android 8.0 or later is required. The package name is `app.skydive.companion`, so you can install this build alongside the earlier test app. The two apps have separate settings and permissions.
 
@@ -32,7 +32,9 @@ The app interface is in Simplified Chinese. The steps below include the labels y
 
 | On-screen label | What it does |
 | --- | --- |
-| 画面上限 · Frame rate | Caps screen capture at 30 fps by default or 15 fps if selected. The client lowers the rate under network congestion and prioritizes the newest frame. |
+| 画面上限 · Frame rate | Choose a 30 fps cap (default) or 15 fps. The app checks the send queue and available uplink roughly every 200 ms. It prioritizes the newest frame, lowers frame rate and bitrate during congestion, and restores them in stages. |
+| 推理强度 · Reasoning effort | Before starting a session, choose **原设置** (xhigh, default) or **轻量** (low). Low may reduce delays on some tasks and reduce accuracy on complex tasks. Both modes use the same model and account permissions. |
+| 会话开始时的麦克风 · Microphone at startup | Select **静音** to start the next session muted. If you granted microphone access, you can unmute from the overlay during the session. |
 | 鼠标速度 · Gesture speed | Choose **慢速** (Deliberate), **默认** (Default), or **最快** (Fastest). This changes local gesture timing. Model speed is controlled separately by the service. |
 | 悬浮窗 · Overlay | Switch between the cloud and pill controls, enter text, or view replies. Long-press the microphone in the pill to mute or unmute it during a voice session. |
 | Skydive 额度 · Usage | Tap to refresh the remaining Skydive allowance and reset times when available. |
@@ -40,7 +42,7 @@ The app interface is in Simplified Chinese. The steps below include the labels y
 ## Privacy and limitations
 
 - The client contacts ChatGPT to check usage and establish a WebRTC session. It sends your instructions, shared screen content, and microphone audio when enabled. Keep passwords, payment screens, and private messages out of the shared area.
-- The accessibility service can perform gestures and read the focused input field when entering text. Screen capture and gesture execution run separately. The client filters some stale commands, but actions can still repeat or miss their target. End the session if anything unexpected happens.
+- The accessibility service can perform gestures and read the focused input field when entering text. After detecting a window change, the client rejects input based on the old window and waits for a fresh frame. It still accepts release and stop commands. Actions can repeat or miss their target. End the session if anything unexpected happens.
 - The app encrypts your credentials on the device with a key held in Android Keystore. It keeps local session state in memory. Never include tokens, account details, connection data, or private screenshots in bug reports.
 - Use this app only on devices and services you have permission to control. The project is independent of OpenAI. Service access, usage limits, and interface availability can change.
 
@@ -57,13 +59,15 @@ Run the appropriate command from the repository root.
 
 The APKs appear under `app/build/outputs/apk/`. Sign release builds with your own key before distribution. Android requires a matching signing key to update an existing installation of this package.
 
+Run `./gradlew :app:testDebugUnitTest` or `.\gradlew.bat :app:testDebugUnitTest` on Windows to test frame rate adaptation, network counter resets, window changes, and stale input handling.
+
 ## Source guide
 
 | Area | Files |
 | --- | --- |
 | Home screen and overlay | [MainActivity.kt](app/src/main/java/app/skydive/companion/MainActivity.kt) · [FloatingOverlayService.kt](app/src/main/java/app/skydive/companion/FloatingOverlayService.kt) |
 | WebRTC sessions and usage | [SkydiveClient.kt](app/src/main/java/app/skydive/companion/SkydiveClient.kt) · [SkydiveUsage.kt](app/src/main/java/app/skydive/companion/SkydiveUsage.kt) |
-| Screen capture and frame scheduling | [ScreenCaptureService.kt](app/src/main/java/app/skydive/companion/ScreenCaptureService.kt) · [ScreenFramePump.kt](app/src/main/java/app/skydive/companion/ScreenFramePump.kt) |
+| Screen capture and frame scheduling | [ScreenCaptureService.kt](app/src/main/java/app/skydive/companion/ScreenCaptureService.kt) · [ScreenFramePump.kt](app/src/main/java/app/skydive/companion/ScreenFramePump.kt) · [VideoAdmission.kt](app/src/main/java/app/skydive/companion/VideoAdmission.kt) |
 | Gestures and stale commands | [SkydiveAccessibilityService.kt](app/src/main/java/app/skydive/companion/SkydiveAccessibilityService.kt) · [FreshActionGate.kt](app/src/main/java/app/skydive/companion/FreshActionGate.kt) |
 | Credentials and session state | [AccountStore.kt](app/src/main/java/app/skydive/companion/AccountStore.kt) · [SessionMemory.kt](app/src/main/java/app/skydive/companion/SessionMemory.kt) |
 

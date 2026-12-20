@@ -6,7 +6,7 @@ An unofficial Android client for Skydive. Give instructions by voice or text, wa
 
 一个用 Kotlin 编写的非官方 Android 客户端。你可以通过文字或语音描述任务，实时查看模型回复，并在授权后让助手操作手机。
 
-**[下载 0.8.5 干净版 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.5/Skydive-0.8.5-clean.apk)** · [版本记录](https://github.com/Whom001x/Skydive-Android/releases) · [MIT 许可证](LICENSE)
+**[下载 0.8.6 干净版 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.6/Skydive-0.8.6-clean.apk)** · [版本记录](https://github.com/Whom001x/Skydive-Android/releases) · [MIT 许可证](LICENSE)
 
 支持 Android 8.0 及以上。包名为 `app.skydive.companion`，可以与早期测试版共存。安装包不含账号、访问令牌或签名私钥。
 
@@ -22,8 +22,10 @@ An unofficial Android client for Skydive. Give instructions by voice or text, wa
 
 ## 主要功能
 
-- **实时画面** 通过 WebRTC 传输屏幕，默认上限为 30 帧，也可选 15 帧。网络拥堵时自动降低帧率，优先发送最新画面。
-- **连续操作** 画面采集和手势执行分开处理，过滤部分过期指令，支持点击、滑动、拖动和输入文字。
+- **实时画面** 通过 WebRTC 传输屏幕，默认上限为 30 帧，也可选 15 帧。应用约每 200 毫秒检查发送队列和可用上行带宽。拥堵时降低帧率和码率，优先发送最新画面，网络恢复后逐档提速。
+- **连续操作** 画面采集和手势执行分开处理。检测到窗口切换后，应用会拒绝基于旧窗口画面的输入，并等待新画面。停止和抬手指令始终可用。
+- **推理强度** 开始会话前，可选「原设置 · xhigh」或「轻量 · low」。默认沿用 xhigh。轻量模式可能缩短部分任务的等待，也可能影响复杂任务的准确率。两个选项都使用同一模型，不改变账号权限。
+- **启动静音** 在「会话开始时的麦克风」一栏选择「静音」，下次会话将以静音状态开始。若已授权麦克风，可在会话中通过悬浮窗切换。
 - **悬浮窗** 可选云朵和胶囊两种样式，支持文字输入、麦克风控制和模型回复气泡。
 - **速度和额度** 提供三档本机手势速度，查询 Skydive 额度。手势速度只影响手机上的动作耗时。
 
@@ -52,6 +54,8 @@ An unofficial Android client for Skydive. Give instructions by voice or text, wa
 
 构建产物在 `app/build/outputs/apk/`。自行分发正式包时需使用自己的密钥签名。不同签名的安装包无法覆盖安装。
 
+运行 `./gradlew :app:testDebugUnitTest` 可检查帧率调整、网络计数器重置、窗口切换和过期指令处理。Windows 下使用 `.\gradlew.bat :app:testDebugUnitTest`。
+
 ## 代码入口
 
 源码位于 [app/src/main/java/app/skydive/companion](app/src/main/java/app/skydive/companion)。
@@ -60,7 +64,7 @@ An unofficial Android client for Skydive. Give instructions by voice or text, wa
 | --- | --- |
 | 界面、悬浮窗 | `MainActivity.kt`、`FloatingOverlayService.kt` |
 | 实时连接、额度 | `SkydiveClient.kt`、`SkydiveUsage.kt` |
-| 屏幕采集、帧调度 | `ScreenCaptureService.kt`、`ScreenFramePump.kt` |
+| 屏幕采集、帧调度 | `ScreenCaptureService.kt`、`ScreenFramePump.kt`、`VideoAdmission.kt` |
 | 动作执行、过期检查 | `SkydiveAccessibilityService.kt`、`FreshActionGate.kt` |
 | 本机凭据、会话状态 | `AccountStore.kt`、`SessionMemory.kt` |
 

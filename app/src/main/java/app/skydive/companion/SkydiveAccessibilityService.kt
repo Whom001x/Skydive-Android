@@ -50,7 +50,22 @@ class SkydiveAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    private var windowId = -1
+    private var windowOwner = ""
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event == null || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        val owner = event.packageName?.toString() ?: return
+        val id = event.windowId
+        if (id < 0 || owner.isEmpty() || (id == windowId && owner == windowOwner)) return
+        if (owner == packageName && event.className?.toString() != MainActivity::class.java.name) return
+        windowId = id
+        windowOwner = owner
+        if (SkydiveRuntime.status == "idle" || !ScreenFrameBus.capturing) return
+        val time = android.os.SystemClock.elapsedRealtime() -
+            (android.os.SystemClock.uptimeMillis() - event.eventTime).coerceIn(0L,300L)
+        ScreenFrameBus.focusChanged(time)
+        resetPointer()
+    }
     override fun onInterrupt() { resetPointer() }
 
     data class Result(val success: Boolean, val code: String? = null, val reason:String?=null)

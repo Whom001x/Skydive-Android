@@ -16,9 +16,13 @@ internal class FreshActionGate {
         return null
     }
 
-    fun reject(type:String,target:Long,stamp:Long,age:Long?,received:Long,now:Long):String? {
+    fun reject(type:String,target:Long,stamp:Long,age:Long?,received:Long,now:Long,
+               focusMs:Long=0L, freshMs:Long=0L):String? {
         // Releases, stops and text replies must still be delivered.
         if(type !in inputs)return null
+        // Do not replay inputs derived from the old window. Release and stop always pass.
+        if (focusMs > 0L && (freshMs <= focusMs || received < focusMs ||
+            (age != null && received - age < focusMs))) return "焦点已切换，请按新画面重新定位"
         if(needsMove && (type=="computer.click" || type=="computer.scroll" || type=="computer.drag"))
             return "上次定位失效，请重新定位"
         val wait=(now-received).coerceAtLeast(0)

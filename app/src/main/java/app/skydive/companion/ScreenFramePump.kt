@@ -28,13 +28,15 @@ internal class ScreenFramePump(
     private var nextDue=0L
     private val flush=Runnable {
         nextDue=0L
-        pushLatest()
+        // Pressure can change while this callback is queued. Recheck the budget.
+        schedule()
     }
     private val refresh=object:Runnable {
         override fun run() {
             if(stopped) return
             val buffer=cached ?: return
-            if(pending==null && receiverReady() && pressure==0) {
+            if(pending==null && receiverReady() && pressure==0 &&
+                ScreenFrameBus.latestFreshMs > ScreenFrameBus.focusBarrierMs) {
                 lastTimestamp=System.nanoTime()
                 runCatching { deliver(buffer,lastTimestamp,false) }
             }
@@ -72,7 +74,7 @@ internal class ScreenFramePump(
             if(nextDue!=0L) handler.removeCallbacks(flush)
             nextDue=0L
             pushLatest()
-        } else if(nextDue==0L || nextDue>due) {
+        } else if(nextDue!=due) {
             handler.removeCallbacks(flush)
             nextDue=due
             handler.postAtTime(flush,due)

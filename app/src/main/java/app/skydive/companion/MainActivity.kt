@@ -382,6 +382,37 @@ class MainActivity : Activity() {
                 .setPositiveButton("知道了",null).show()
         }
         inferenceLabel.text=if(modelPlan=="未知") "默认" else "默认 · $modelPlan"
+        lateinit var effortLabel: TextView
+        fun showEffort() {
+            effortLabel.text = if(prefs.getBoolean("quickReasoning",false)) "轻量 · low" else "原设置 · xhigh"
+            effortLabel.setTextColor(colors.link)
+        }
+        effortLabel=item("speed","推理强度") {
+            if (SkydiveRuntime.status!="idle" || grantPending) {
+                message("请先结束会话，再切换推理强度")
+            } else {
+                fun choose(quick: Boolean) {
+                    prefs.edit().putBoolean("quickReasoning",quick).apply()
+                    showEffort()
+                }
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("推理强度")
+                    .setMessage("轻量适合连续操作，可能降低复杂任务的准确率。只调整新会话的推理请求，保留当前模型和套餐。实际效果取决于服务端。")
+                    .setPositiveButton("轻量 · low") { _,_ -> choose(true) }
+                    .setNegativeButton("原设置 · xhigh") { _,_ -> choose(false) }.show()
+            }
+        }
+        showEffort()
+        lateinit var muteLabel: TextView
+        fun showMute() {
+            muteLabel.text=if(prefs.getBoolean("startMuted",false)) "静音" else "开启"
+        }
+        muteLabel=item("wave","会话开始时的麦克风") {
+            prefs.edit().putBoolean("startMuted",!prefs.getBoolean("startMuted",false)).apply()
+            showMute()
+            if(SkydiveRuntime.status!="idle") message("新设置将在下次会话生效")
+        }
+        showMute()
         allowance=item("wave","Skydive 额度"){checkQuota(true)}.apply {
             gravity=Gravity.END
             textAlignment=View.TEXT_ALIGNMENT_GRAVITY
@@ -558,7 +589,7 @@ class MainActivity : Activity() {
             readConfig();quotaText="";modelPlan="未知";home()
             message(if(SkydiveRuntime.status=="idle") "设置已保存" else "设置将在下次会话生效")
         } },top=20)
-        fields.put(label("Skydive  0.8.5",13,colors.sub).apply {gravity=Gravity.CENTER},top=32)
+        fields.put(label("Skydive  0.8.6",13,colors.sub).apply {gravity=Gravity.CENTER},top=32)
     }
     private fun toggleOverlay(cloud:Boolean) {
         val intent=Intent(this,FloatingOverlayService::class.java)

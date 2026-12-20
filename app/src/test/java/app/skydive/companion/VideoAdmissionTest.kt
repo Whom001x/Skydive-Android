@@ -1,0 +1,61 @@
+package app.skydive.companion
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class VideoAdmissionTest {
+    @Test fun adaptsToQueueGrowthAndRecoversOneStepAtATime() {
+        val state = VideoAdmission()
+        assertFalse(state.sample("v", 100, 0.0, 10, -1))
+        assertTrue(state.sample("v", 110, 0.7, 11, -1))
+        assertEquals(10, state.budget(15).fps)
+        assertEquals(15, state.budget(30).fps)
+        assertTrue(state.sample("v", 120, 2.2, 12, -1))
+        assertEquals(8, state.budget(30).fps)
+        assertTrue(state.sample("v", 130, 5.2, 13, -1))
+        assertEquals(5, state.budget(15).fps)
+        assertEquals(180_000, state.budget(30).bps)
+        for (n in 1L..12L) {
+            val changed = state.sample("v", 130+n, 5.2, 13+n, 900_000)
+            assertEquals(n % 4L == 0L, changed)
+            assertEquals(3 - (n / 4).toInt(), state.level)
+        }
+        assertEquals(15, state.budget(15).fps)
+        assertEquals(30, state.budget(30).fps)
+    }
+
+    @Test fun bandwidthEstimateCanLimitTheRateBeforeQueueing() {
+        val state = VideoAdmission()
+        state.sample("v", 10, 0.0, 5, -1)
+        assertTrue(state.sample("v", 12, 0.0, 6, 210_000))
+        assertEquals(3, state.level)
+        for (n in 1L..6L) state.sample("v", 12+n, 0.0, 6+n, 210_000)
+        assertEquals(3, state.level)
+    }
+
+    @Test fun idleFramesDoNotCountAsAnActiveStall() {
+        val state = VideoAdmission()
+        repeat(7) { state.sample("v", 10, 0.1, 5, -1) }
+        assertEquals(0, state.level)
+        assertFalse(state.sample("v", 10, 0.1, 6, -1))
+        assertTrue(state.sample("v", 10, 0.1, 7, -1))
+        assertEquals(2, state.level)
+        assertTrue(state.sample("v", 10, 0.1, 8, -1))
+        assertEquals(3, state.level)
+    }
+
+    @Test fun counterResetsAndStreamChangesDiscardTheOldBaseline() {
+        val state = VideoAdmission()
+        state.sample("v", 100, 5.0, 50, -1)
+        assertFalse(state.sample("v", 3, 0.1, 1, -1))
+        assertEquals(-1, state.delayMs)
+        assertFalse(state.sample("replacement", 80, 30.0, 40, -1))
+        assertEquals(0L, state.packets)
+        assertFalse(state.sample("replacement", 81, Double.NaN, 41, -1))
+        assertFalse(state.sample("replacement", 82, 30.0, 42, -1))
+        assertEquals(2L, state.packets)
+        assertEquals(0, state.level)
+    }
+}

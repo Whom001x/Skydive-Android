@@ -125,53 +125,58 @@ class SkydiveClient(
     private var seenCommands = mutableSetOf<String>()
     private var gate=FreshActionGate()
     private var videoSender:org.webrtc.RtpSender?=null
-    private var pressureLevel=0
-    private var previousPacketCount=0L
-    private var previousSendDelay=0.0
-    private var clearSamples=0
+    private var admission = VideoAdmission()
+    private var effort = "xhigh"
+    private var startMuted = false
+    private val settings by lazy { appContext.getSharedPreferences("skydive_settings",Context.MODE_PRIVATE) }
     var frameCap=if(appContext.getSharedPreferences("skydive_settings",Context.MODE_PRIVATE).getInt("fpsLimit",30)==15)15 else 30
         private set
     fun chooseFrameCap(value:Int) {
         frameCap=if(value==15)15 else 30
         appContext.getSharedPreferences("skydive_settings",Context.MODE_PRIVATE).edit().putInt("fpsLimit",frameCap).apply()
-        setRate(pressureLevel)
+        setRate()
     }
-    private fun setRate(level:Int) {
-        val sender=videoSender?:return
-        pressureLevel=level
-        val target=when(level){2->8;1->if(frameCap==30)15 else 10;else->frameCap}
-        ScreenFrameBus.pressure(level,target)
-        val limit=when(level){2->310000;1->450000;else->650000}
+    private fun setRate() {
+        val sender = videoSender ?: return
+        val budget = admission.budget(frameCap)
+        ScreenFrameBus.pressure(admission.level, budget.fps)
         runCatching {
-            val params=sender.parameters
-            for(enc in params.encodings) {enc.maxBitrateBps=limit;enc.maxFramerate=target}
+            val params = sender.parameters
+            for (encoding in params.encodings) {
+                encoding.maxBitrateBps = budget.bps
+                encoding.maxFramerate = budget.fps
+            }
             sender.setParameters(params)
+
         }
     }
-    private fun sampleNetwork(epoch:Long) {
-        val connection=pc?:return
-        if(!current(epoch) || videoSender==null)return
+
+    private fun sampleNetwork(epoch: Long) {
+        val connection = pc ?: return
+        if (!current(epoch) || videoSender == null) return
+        val state = admission
         connection.getStats { report ->
-            val s=report.statsMap.values.firstOrNull{ it.type=="outbound-rtp" &&
-                (it.members["kind"]?:it.members["mediaType"])=="video" } ?: return@getStats
-            val n=(s.members["packetsSent"] as? Number)?.toLong()?:return@getStats
-            val delay=(s.members["totalPacketSendDelay"] as? Number)?.toDouble()?:return@getStats
             mainHandler.post {
-                if(!current(epoch)||connection!==pc)return@post
-                val count=n-previousPacketCount
-                val ms=if(count>0) ((delay-previousSendDelay)*1000/count).toInt() else -1
-                previousPacketCount=n;previousSendDelay=delay
-                clearSamples=if(ms in 0..55 && count>0L) clearSamples+1 else 0
-                val next=when{
-                    ms>=165 -> 2
-                    ms>=90 -> maxOf(pressureLevel,1)
-                    clearSamples>=3 -> maxOf(0,pressureLevel-1)
-                    else -> pressureLevel
+                if (!current(epoch) || pc !== connection || state !== admission) return@post
+                mainHandler.postDelayed({ if (current(epoch)) sampleNetwork(epoch) }, 200)
+                val stats = report.statsMap
+                val video = stats.values.firstOrNull {
+                    it.type == "outbound-rtp" && (it.members["kind"] ?: it.members["mediaType"]) == "video"
+                } ?: return@post
+                val selected = stats.values.firstOrNull { it.type == "transport" }
+                    ?.members?.get("selectedCandidatePairId") as? String
+                val pair = selected?.let { stats[it] } ?: stats.values.firstOrNull {
+                    it.type == "candidate-pair" && it.members["nominated"] == true && it.members["state"] == "succeeded"
                 }
-                if(next!=pressureLevel){clearSamples=0;setRate(next)}
+                val capacity = (pair?.members?.get("availableOutgoingBitrate") as? Number)?.toLong() ?: -1L
+                val count = (video.members["packetsSent"] as? Number)?.toLong() ?: return@post
+                val delay = (video.members["totalPacketSendDelay"] as? Number)?.toDouble() ?: return@post
+                val encoded = (video.members["framesEncoded"] as? Number)?.toLong() ?: -1L
+                val changed = state.sample(video.id, count, delay, encoded, capacity)
+
+                if (changed) setRate()
             }
         }
-        mainHandler.postDelayed({if(current(epoch))sampleNetwork(epoch)},400)
     }
 
     private fun current(epoch: Long) = !closed && generation == epoch && SkydiveRuntime.client === this
@@ -197,7 +202,9 @@ class SkydiveClient(
             readyCount = 0
             seenCommands = mutableSetOf()
             gate=FreshActionGate()
-            pressureLevel=0;previousPacketCount=0;previousSendDelay=0.0;clearSamples=0
+            admission = VideoAdmission()
+            effort = if (settings.getBoolean("quickReasoning",false)) "low" else "xhigh"
+            startMuted = settings.getBoolean("startMuted",false)
             cleanup()
             memory = SessionMemory()
             http = buildHttp(proxySpec)
@@ -406,6 +413,7 @@ class SkydiveClient(
     private fun postOfferLater(offerSdp: String) {
         if (closed) return
         val epoch = generation
+        val requestedEffort = effort
         val token = pendingToken.ifBlank { lastToken }
         val account = pendingAccount.ifBlank { lastAccount }
         if (token.isBlank() || account.isBlank()) {
@@ -413,7 +421,7 @@ class SkydiveClient(
         }
         Thread {
             try {
-                val body = buildRequestJson(offerSdp)
+                val body = buildRequestJson(offerSdp, requestedEffort)
                 val request = Request.Builder()
                     .url("https://chatgpt.com/realtime/sd")
                     .header("Authorization", "Bearer $token")
@@ -425,7 +433,13 @@ class SkydiveClient(
                 http.newCall(request).execute().use { response ->
                     val text = response.body?.string().orEmpty()
                     if (!response.isSuccessful) {
-                        mainHandler.post { if (current(epoch)) disconnected("连接失败（HTTP ${response.code}）") }
+                        mainHandler.post {
+                            if (current(epoch)) {
+                                val detail = if (requestedEffort == "low" && response.code in listOf(400,422))
+                                    "，可切回原推理强度重试" else ""
+                                disconnected("连接失败（HTTP ${response.code}）$detail")
+                            }
+                        }
                         return@use
                     }
                     val root = JSONObject(text)
@@ -461,7 +475,7 @@ class SkydiveClient(
         }, answer)
     }
 
-    private fun buildRequestJson(offerSdp: String): String {
+    private fun buildRequestJson(offerSdp: String, requestedEffort: String): String {
         val keys = JSONArray(listOf(
             "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12"
         ))
@@ -476,7 +490,7 @@ class SkydiveClient(
             .put("client_action_freshness", true)
         val computer = JSONObject()
             .put("platform", platform)
-            .put("reasoning_effort", "xhigh")
+            .put("reasoning_effort", requestedEffort)
             .put("inspect", true)
             .put("previews", JSONArray(listOf("label_text")))
             .put("keyboard", keyboard)
@@ -539,9 +553,9 @@ class SkydiveClient(
                     val audioTrack = f.createAudioTrack("audio0", audioSource)
                     fakeAudioSource = audioSource
                     fakeAudioTrack = audioTrack
-                    audioTrack.setEnabled(true)
-                    audioTrack.setVolume(1.0)
-                    SkydiveRuntime.micMuted = false
+                    audioTrack.setEnabled(!startMuted)
+                    audioTrack.setVolume(if(startMuted) 0.0 else 1.0)
+                    SkydiveRuntime.micMuted = startMuted
                     connection.addTrack(audioTrack, listOf("audio"))
                 } catch (e: Exception) {
                     val aInit = RtpTransceiver.RtpTransceiverInit(
@@ -564,7 +578,7 @@ class SkydiveClient(
             fakeVideoObserver = observer
             observer.onCapturerStarted(true)
             videoSender=connection.addTrack(videoTrack, listOf("screen"))
-            setRate(0)
+            setRate()
             ScreenFrameBus.subscribe(observer)
         } catch (e: Exception) {
             throw e
@@ -641,8 +655,9 @@ class SkydiveClient(
         val type = obj.optString("type")
         when (type) {
             "session.created" -> {
+                if (sessionCreated) return
                 sessionCreated = true
-                setRate(0)
+                setRate()
                 sampleNetwork(generation)
                 val s = obj.optJSONObject("session")
                 sessionId = s?.optString("id") ?: sessionId
@@ -686,7 +701,8 @@ class SkydiveClient(
                         val stamp=u.optLong("input_video_capture_ntp_ms",0)
                         val frameAge=(ntp-stamp).takeIf {stamp>2208988800000L && it>=0L}
                         val target=SkydiveAccessibilityService.instance?.targetKey()?:Long.MIN_VALUE
-                        val rejection=guard.reject(kind,target,stamp,frameAge,received,started)
+                        val rejection=guard.reject(kind,target,stamp,frameAge,received,started,
+                            ScreenFrameBus.focusBarrierMs,ScreenFrameBus.latestFreshMs)
                             ?:guard.checkFrameProgress(kind,target,frameAge,received,ScreenFrameBus.latestFreshMs)
                         val res = if(rejection!=null) {
                             if(kind=="computer.drag" || kind=="computer.move")SkydiveAccessibilityService.instance?.resetPointer()
@@ -696,7 +712,8 @@ class SkydiveClient(
                             val service=SkydiveAccessibilityService.instance
                             service?.execute(command) {
                                 current(epoch) && service === SkydiveAccessibilityService.instance &&
-                                    guard.reject(kind,target,stamp,frameAge,received,SystemClock.elapsedRealtime())==null
+                                    guard.reject(kind,target,stamp,frameAge,received,SystemClock.elapsedRealtime(),
+                            ScreenFrameBus.focusBarrierMs,ScreenFrameBus.latestFreshMs)==null
                             }
                         } }.getOrNull()
                             ?: SkydiveAccessibilityService.Result(false, "execution_failed")

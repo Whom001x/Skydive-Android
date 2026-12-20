@@ -111,6 +111,7 @@ class ScreenCaptureService : Service() {
             val callback = object : MediaProjection.Callback() {
                 override fun onStop() {
                     if(projection===mp) {
+                        SkydiveRuntime.stopSession()
                         stopCapture()
                         stopSelf()
                     }
