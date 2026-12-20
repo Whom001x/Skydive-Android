@@ -10,14 +10,16 @@ Android 8.0 or later is required. The package name is `app.skydive.companion`, s
 
 ## Device demo
 
-**[Download the reaction test video (MP4, 37 seconds)](https://github.com/Whom001x/Skydive-Android/raw/refs/heads/main/docs/media/skydive-reaction-10.mp4)** · 10/10 hits, no early taps or misses. Median response time **702 ms**.
+**[Download the reaction test video (MP4, 36 seconds)](https://github.com/Whom001x/Skydive-Android/raw/refs/heads/main/docs/media/skydive-reaction-10.mp4?v=rtt153)** · 10/10 hits, no early taps or misses. Median time from green to touch-down was **755 ms**.
+
+Median **network round-trip time (RTT) was 153 ms** across 292 WebRTC samples taken during this run (151–220 ms). The response time already includes network delay.
 
 <p align="center">
   <a href="docs/images/home-light-0.8.5.png"><img src="docs/images/home-light-0.8.5.png" width="30%" alt="Light home screen with the cloud overlay, a 30 fps cap, and the Fastest gesture setting"></a>
   &nbsp;&nbsp;
   <a href="docs/images/cloud-dark.png"><img src="docs/images/cloud-dark.png" width="30%" alt="Floating Skydive cloud over the home screen in dark mode"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/Whom001x/Skydive-Android/raw/refs/heads/main/docs/media/skydive-reaction-10.mp4"><img src="docs/images/reaction-10.gif" width="30%" alt="Reaction test recording. Skydive waits on red and taps on green in all 10 trials."></a>
+  <a href="https://github.com/Whom001x/Skydive-Android/raw/refs/heads/main/docs/media/skydive-reaction-10.mp4?v=rtt153"><img src="docs/images/reaction-10.gif?v=rtt153" width="30%" alt="Reaction test recording. Skydive waits on red and taps on green in all 10 trials."></a>
 </p>
 
 The animation on the right shows one run on a ZTE A2023P. The screen turns green at random intervals and Skydive taps the center. The phone measures the time from drawing the green screen to receiving the touch-down event. This run used an Android debug build with a 15 fps cap, Fastest gestures, and low reasoning effort. Results can vary.

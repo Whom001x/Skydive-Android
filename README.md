@@ -12,14 +12,16 @@ An unofficial Android client for Skydive. Give instructions by voice or text, wa
 
 ## 真机演示
 
-**[下载变色反应测试视频（MP4，37 秒）](https://github.com/Whom001x/Skydive-Android/raw/refs/heads/main/docs/media/skydive-reaction-10.mp4)** · 10 次全部命中，0 次抢点，0 次漏点，中位数 **702 毫秒**。
+**[下载变色反应测试视频（MP4，36 秒）](https://github.com/Whom001x/Skydive-Android/raw/refs/heads/main/docs/media/skydive-reaction-10.mp4?v=rtt153)** · 10 次全部命中，0 次抢点，0 次漏点，从变绿到点击的中位数为 **755 毫秒**。
+
+本轮 **网络往返延迟（RTT）中位数为 153 毫秒**。测试期间共采集了 292 个 WebRTC 样本，范围为 151–220 毫秒。网络耗时已包含在总反应时间内。
 
 <p align="center">
   <a href="docs/images/home-light-0.8.5.png"><img src="docs/images/home-light-0.8.5.png" width="30%" alt="浅色首页上的云朵悬浮窗，画面上限已选 30 帧，鼠标速度已选最快"></a>
   &nbsp;&nbsp;
   <a href="docs/images/cloud-dark.png"><img src="docs/images/cloud-dark.png" width="30%" alt="深色模式下的 Skydive 云朵悬浮窗"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/Whom001x/Skydive-Android/raw/refs/heads/main/docs/media/skydive-reaction-10.mp4"><img src="docs/images/reaction-10.gif" width="30%" alt="变色反应测试录像预览，红色等待，绿色点击，连续命中 10 次"></a>
+  <a href="https://github.com/Whom001x/Skydive-Android/raw/refs/heads/main/docs/media/skydive-reaction-10.mp4?v=rtt153"><img src="docs/images/reaction-10.gif?v=rtt153" width="30%" alt="变色反应测试录像预览，红色等待，绿色点击，连续命中 10 次"></a>
 </p>
 
 右侧动图是中兴 ZTE A2023P 上的一轮实测。屏幕随机变绿后，Skydive 点击屏幕中央。手机从绘制绿色画面开始计时，到收到触屏按下事件为止。录像使用安卓调试版，画面上限为 15 帧，手势速度为「最快」，推理强度为「轻量」。结果仅代表本轮。
