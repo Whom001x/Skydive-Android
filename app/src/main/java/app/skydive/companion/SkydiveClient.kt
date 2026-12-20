@@ -126,6 +126,33 @@ class SkydiveClient(
     private var gate=FreshActionGate()
     private var videoSender:org.webrtc.RtpSender?=null
     private var admission = VideoAdmission()
+    private var offerAt = -1L
+    private var openedAt = -1L
+    // Main-thread batch. Never hold a command result while waiting for telemetry.
+    private val pendingMetrics = ArrayList<JSONObject>()
+    private val flushMetrics = Runnable { emitMetrics() }
+
+    private fun emitMetrics() {
+        mainHandler.removeCallbacks(flushMetrics)
+        if (pendingMetrics.isEmpty()) return
+        val batch = JSONArray()
+        pendingMetrics.forEach { batch.put(it) }
+        pendingMetrics.clear()
+        if (!sessionCreated || closed || SkydiveRuntime.client !== this) return
+        sendJson(JSONObject().put("type","telemetry.report")
+            .put("event_id",uuid()).put("records",batch))
+
+    }
+
+    private fun queueMetric(record: JSONObject) {
+        if (pendingMetrics.isEmpty()) mainHandler.postDelayed(flushMetrics,1000)
+        pendingMetrics.add(record)
+        if (pendingMetrics.size >= 32) emitMetrics()
+    }
+
+    private fun timedRecord(type: String, data: JSONObject, observed: Long): JSONObject =
+        JSONObject().put("type",type).put("data",data).put("observed_at_ntp_ms",observed)
+
     private var effort = "xhigh"
     private var startMuted = false
     private val settings by lazy { appContext.getSharedPreferences("skydive_settings",Context.MODE_PRIVATE) }
@@ -143,7 +170,9 @@ class SkydiveClient(
         runCatching {
             val params = sender.parameters
             for (encoding in params.encodings) {
-                encoding.maxBitrateBps = budget.bps
+                // Lower capture pressure first without choking the pacer on a
+                // transient keyframe burst when no loss is observed.
+                encoding.maxBitrateBps = admission.senderBitrateBps(frameCap)
                 encoding.maxFramerate = budget.fps
             }
             sender.setParameters(params)
@@ -158,7 +187,7 @@ class SkydiveClient(
         connection.getStats { report ->
             mainHandler.post {
                 if (!current(epoch) || pc !== connection || state !== admission) return@post
-                mainHandler.postDelayed({ if (current(epoch)) sampleNetwork(epoch) }, 200)
+                mainHandler.postDelayed({ if (current(epoch)) sampleNetwork(epoch) }, 100)
                 val stats = report.statsMap
                 val video = stats.values.firstOrNull {
                     it.type == "outbound-rtp" && (it.members["kind"] ?: it.members["mediaType"]) == "video"
@@ -172,9 +201,15 @@ class SkydiveClient(
                 val count = (video.members["packetsSent"] as? Number)?.toLong() ?: return@post
                 val delay = (video.members["totalPacketSendDelay"] as? Number)?.toDouble() ?: return@post
                 val encoded = (video.members["framesEncoded"] as? Number)?.toLong() ?: -1L
-                val changed = state.sample(video.id, count, delay, encoded, capacity)
+                val remote = (video.members["remoteId"] as? String)?.let { stats[it] }
+                    ?: stats.values.firstOrNull { it.type == "remote-inbound-rtp" && it.members["localId"] == video.id }
+                val lost = (remote?.members?.get("fractionLost") as? Number)?.toDouble()
+                val loss = lost?.let { (it * 10_000).toInt() } ?: -1
+                val bitrateBefore = state.senderBitrateBps(frameCap)
+                val changed = state.sample(video.id, count, delay, encoded, capacity, loss)
+                ScreenFrameBus.queueFeedback(state.delayMs)
 
-                if (changed) setRate()
+                if (changed || bitrateBefore != state.senderBitrateBps(frameCap)) setRate()
             }
         }
     }
@@ -203,6 +238,10 @@ class SkydiveClient(
             seenCommands = mutableSetOf()
             gate=FreshActionGate()
             admission = VideoAdmission()
+            pendingMetrics.clear()
+            mainHandler.removeCallbacks(flushMetrics)
+            offerAt = -1L
+            openedAt = -1L
             effort = if (settings.getBoolean("quickReasoning",false)) "low" else "xhigh"
             startMuted = settings.getBoolean("startMuted",false)
             cleanup()
@@ -282,6 +321,9 @@ class SkydiveClient(
     fun close(sendCloseEvent: Boolean = true) {
         val doClose = {
             if (!closed) {
+                if (sendCloseEvent) emitMetrics()
+                mainHandler.removeCallbacks(flushMetrics)
+                pendingMetrics.clear()
                 closed = true
                 fakeVideoObserver?.let { ScreenFrameBus.unsubscribe(it) }
                 if (SkydiveRuntime.client === this) SkydiveAccessibilityService.instance?.resetPointer()
@@ -354,6 +396,7 @@ class SkydiveClient(
             dataChannel = dc
             dc.registerObserver(dataChannelObserver(dc, generation))
             val constraints = org.webrtc.MediaConstraints()
+            offerAt = SystemClock.elapsedRealtime()
             connection.createOffer(object : SdpObserver {
                 override fun onCreateSuccess(sdp: SessionDescription?) {
                     if (sdp == null) { mainHandler.post { if(connection===pc) disconnected("未生成连接请求") }; return }
@@ -633,6 +676,7 @@ class SkydiveClient(
             mainHandler.post {
                 if (!current(epoch) || dc !== dataChannel) return@post
                 val state = dc.state()
+                if (state == DataChannel.State.OPEN && openedAt < 0) openedAt = SystemClock.elapsedRealtime()
                 if (state == DataChannel.State.CLOSING || state == DataChannel.State.CLOSED)
                     disconnected("数据通道已关闭，请重新开始会话")
             }
@@ -657,6 +701,11 @@ class SkydiveClient(
             "session.created" -> {
                 if (sessionCreated) return
                 sessionCreated = true
+                if (offerAt >= 0 && openedAt in offerAt..received) {
+                    queueMetric(timedRecord("startup", JSONObject()
+                        .put("offer_to_data_channel_open_ms", openedAt - offerAt)
+                        .put("data_channel_open_to_session_created_ms", received - openedAt), ntp))
+                }
                 setRate()
                 sampleNetwork(generation)
                 val s = obj.optJSONObject("session")
@@ -679,6 +728,7 @@ class SkydiveClient(
                 if (!SkydiveAccessibilityService.isConnected()) notice("收到指令，但无障碍服务已断开")
                 commandExecutor.execute {
                     val results = JSONArray()
+                    val metrics = ArrayList<JSONObject>()
                     for (i in 0 until updates.length()) {
                         val u = updates.optJSONObject(i) ?: continue
                         val cid = u.optString("command_id")
@@ -697,6 +747,7 @@ class SkydiveClient(
                             continue
                         }
                         val started=SystemClock.elapsedRealtime()
+                        val startSeconds=System.nanoTime() / 1_000_000_000.0
                         val kind=cmd?.optString("type").orEmpty()
                         val stamp=u.optLong("input_video_capture_ntp_ms",0)
                         val frameAge=(ntp-stamp).takeIf {stamp>2208988800000L && it>=0L}
@@ -707,7 +758,7 @@ class SkydiveClient(
                         val res = if(rejection!=null) {
                             if(kind=="computer.drag" || kind=="computer.move")SkydiveAccessibilityService.instance?.resetPointer()
                             ScreenFrameBus.requestFresh()
-                            SkydiveAccessibilityService.Result(false,"execution_failed",rejection)
+                            SkydiveAccessibilityService.Result(false,"stale_context",rejection)
                         } else if(response!=null) SkydiveAccessibilityService.Result(true) else runCatching { cmd?.let { command ->
                             val service=SkydiveAccessibilityService.instance
                             service?.execute(command) {
@@ -729,8 +780,22 @@ class SkydiveClient(
                         val why = res.reason?.let { "（$it）" }.orEmpty()
                         val item = JSONObject()
                             .put("command_id", cid)
-                            .put("status", if (res.success) "succeeded" else "failed")
-                            .put("timestamp", SystemClock.uptimeMillis() / 1000.0)
+                            .put("status", when {
+                                res.success -> "succeeded"
+                                rejection != null -> "skipped"
+                                else -> "failed"
+                            })
+                        if (res.success) {
+                            item.put("timestamp", startSeconds)
+                            if (kind != "computer.inspect") {
+                                val timing = JSONObject().put("command_id",cid)
+                                    .put("ready_to_start_ms",started-received)
+                                    .put("execution_ms",ended-started)
+                                if (frameAge != null) timing.put("capture_to_ready_ms",frameAge)
+                                    .put("input_video_capture_ntp_ms",stamp)
+                                metrics.add(timedRecord("command",timing,ntp + (ended-received)))
+                            }
+                        }
                         if (!res.success) {
                             item.put("code", res.code ?: "execution_failed")
                             if (rejection==null && SkydiveAccessibilityService.isConnected()) mainHandler.post {
@@ -746,7 +811,10 @@ class SkydiveClient(
                             .put("held_modifiers", JSONArray())
                             .put("results", results)
                         mainHandler.post {
-                            if (current(epoch) && !sendJson(reply)) disconnected("动作结果回传失败，请重连")
+                            if (current(epoch)) {
+                                if (sendJson(reply)) metrics.forEach { queueMetric(it) }
+                                else disconnected("动作结果回传失败，请重连")
+                            }
                         }
                     }
                 }

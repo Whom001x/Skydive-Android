@@ -589,7 +589,7 @@ class MainActivity : Activity() {
             readConfig();quotaText="";modelPlan="未知";home()
             message(if(SkydiveRuntime.status=="idle") "设置已保存" else "设置将在下次会话生效")
         } },top=20)
-        fields.put(label("Skydive  0.8.6",13,colors.sub).apply {gravity=Gravity.CENTER},top=32)
+        fields.put(label("Skydive  0.8.8",13,colors.sub).apply {gravity=Gravity.CENTER},top=32)
     }
     private fun toggleOverlay(cloud:Boolean) {
         val intent=Intent(this,FloatingOverlayService::class.java)
@@ -657,7 +657,11 @@ class MainActivity : Activity() {
         client.start(token,account,sent,platform,autoStart,proxy,channel)
     }
     override fun onResume() {super.onResume();root.post(tick);if(::allowance.isInitialized && page=="home")checkQuota()}
-    override fun onPause() {root.removeCallbacks(tick);super.onPause()}
+    override fun onPause() {
+        if (SkydiveRuntime.status != "idle") ScreenFrameBus.transition()
+        root.removeCallbacks(tick)
+        super.onPause()
+    }
     override fun onBackPressed() {if(page!="home") home() else super.onBackPressed()}
     override fun onConfigurationChanged(newConfig:Configuration) {
         super.onConfigurationChanged(newConfig)

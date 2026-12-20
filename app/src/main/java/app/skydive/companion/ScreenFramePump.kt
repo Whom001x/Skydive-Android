@@ -26,6 +26,36 @@ internal class ScreenFramePump(
     private var lastTimestamp=0L
     private var capturedAt=0L
     private var nextDue=0L
+    private var transitionUntil=0L
+    private var nextProbe=0L
+    private var lastSwitch=-1000L
+
+    // Discard animation frames before they reach the encoder. Keep a bounded
+    // probe interval and keep static refresh alive even if no new frame arrives.
+    fun transition() {
+        handler.post {
+            val now=SystemClock.uptimeMillis()
+            if(stopped || now-lastSwitch < 800) return@post
+            lastSwitch=now
+            transitionUntil=now+180
+            handler.removeCallbacks(refresh)
+            if (cached != null) handler.postAtTime(refresh, maxOf(transitionUntil, now + 450L))
+            schedule()
+        }
+    }
+    fun queueFeedback(delayMs:Int) {
+        handler.post {
+            if(stopped) return@post
+            val now=SystemClock.uptimeMillis()
+            nextProbe=when {
+                delayMs>=120 -> minOf(lastFresh+450,now+220)
+                delayMs>=60 -> minOf(lastFresh+240,now+110)
+                delayMs>=0 -> 0L
+                else -> nextProbe
+            }
+            schedule()
+        }
+    }
     private val flush=Runnable {
         nextDue=0L
         // Pressure can change while this callback is queued. Recheck the budget.
@@ -36,6 +66,7 @@ internal class ScreenFramePump(
             if(stopped) return
             val buffer=cached ?: return
             if(pending==null && receiverReady() && pressure==0 &&
+                SystemClock.uptimeMillis() >= maxOf(transitionUntil,nextProbe) &&
                 ScreenFrameBus.latestFreshMs > ScreenFrameBus.focusBarrierMs) {
                 lastTimestamp=System.nanoTime()
                 runCatching { deliver(buffer,lastTimestamp,false) }
@@ -69,7 +100,8 @@ internal class ScreenFramePump(
         if(stopped || pending==null || !receiverReady())return
         val now=SystemClock.uptimeMillis()
         val gap=1000L/fpsLimit.coerceIn(5,30)
-        val due=lastFresh+gap
+        val nowGap=if (now < transitionUntil+250L && lastSwitch>=0) maxOf(100L,gap) else gap
+        val due=maxOf(lastFresh+nowGap,transitionUntil,nextProbe)
         if(due<=now){
             if(nextDue!=0L) handler.removeCallbacks(flush)
             nextDue=0L

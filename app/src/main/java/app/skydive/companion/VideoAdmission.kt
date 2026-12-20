@@ -15,6 +15,8 @@ internal class VideoAdmission {
     private var clear = 0
     private var noProgress = 0
     private var lastEncoded = -1L
+    private var lastAvailableBps = -1L
+    private var lastLossBp = -1
 
     fun budget(cap: Int): Budget {
         val fast = cap == 30
@@ -26,8 +28,29 @@ internal class VideoAdmission {
         }
     }
 
+    /**
+     * Sender bitrate cap that lowers FPS on transient keyframe bursts without
+     * choking the WebRTC pacer when the link has no observed loss.
+     */
+    fun senderBitrateBps(cap: Int): Int {
+        val base = budget(cap).bps
+        if (level == 0 || lastLossBp > 0) return base
+        val healthyCap = if (cap == 30) 650_000 else 545_000
+        if (lastAvailableBps >= 600_000L) return maxOf(base, healthyCap)
+        if (lastLossBp < 0 && lastAvailableBps == 300_000L) return maxOf(base, 400_000)
+        if (delayMs >= 120 && packets > 0) return maxOf(base, 400_000)
+        return base
+    }
+
     /** Commit a fresh counter baseline after renegotiation or statistics reset. */
-    fun sample(id: String, count: Long, delaySeconds: Double, encoded: Long, availableBps: Long): Boolean {
+    fun sample(
+        id: String,
+        count: Long,
+        delaySeconds: Double,
+        encoded: Long,
+        availableBps: Long,
+        lossBp: Int = -1
+    ): Boolean {
         if (!delaySeconds.isFinite() || count < 0 || delaySeconds < 0) return false
         val reset = lastCount < 0 || id != lastId || count < lastCount || delaySeconds < lastDelay
         packets = if (reset) 0 else count - lastCount
@@ -37,6 +60,8 @@ internal class VideoAdmission {
         lastCount = count
         lastDelay = delaySeconds
         lastEncoded = encoded
+        lastAvailableBps = availableBps
+        lastLossBp = lossBp
         if (reset) {
             clear = 0
             noProgress = 0
@@ -50,7 +75,9 @@ internal class VideoAdmission {
             delayMs >= 60 -> 1
             else -> 0
         }
-        val bandwidthLevel = when (availableBps) {
+        // Ignore WebRTC's initial 300 kbps probe before any RTCP report confirms real capacity.
+        val effectiveBps = if (lossBp < 0 && availableBps == 300_000L) -1L else availableBps
+        val bandwidthLevel = when (effectiveBps) {
             in 1L..220_000L -> 3
             in 220_001L..340_000L -> 2
             in 340_001L..480_000L -> 1

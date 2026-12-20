@@ -58,4 +58,39 @@ class VideoAdmissionTest {
         assertEquals(2L, state.packets)
         assertEquals(0, state.level)
     }
+
+    @Test fun ignoresInitial300kProbeUntilRtcpConfirmsCapacity() {
+        val state = VideoAdmission()
+        assertFalse(state.sample("v", 10, 0.0, 1, 300_000, -1))
+        assertFalse(state.sample("v", 22, 0.288, 4, 300_000, -1))
+        assertEquals(0, state.level)
+        assertEquals(545_000, state.senderBitrateBps(15))
+        assertTrue(state.sample("v", 26, 0.288, 5, 300_000, 0))
+        assertEquals(2, state.level)
+        assertEquals(275_000, state.senderBitrateBps(15))
+    }
+
+    @Test fun keepsDrainBitrateOnZeroLossBurstAndDropsOnRealLoss() {
+        val state = VideoAdmission()
+        assertFalse(state.sample("v", 100, 0.0, 10, 1_200_000, 0))
+        assertTrue(state.sample("v", 125, 4.775, 12, 1_200_000, 0))
+        assertEquals(2, state.level)
+        assertEquals(8, state.budget(15).fps)
+        assertEquals(545_000, state.senderBitrateBps(15))
+        assertEquals(650_000, state.senderBitrateBps(30))
+        assertTrue(state.sample("v", 125, 4.775, 12, 1_200_000, 0) == false)
+        assertEquals(545_000, state.senderBitrateBps(15))
+        assertFalse(state.sample("v", 130, 5.9, 13, 1_200_000, 150))
+        assertEquals(275_000, state.senderBitrateBps(15))
+    }
+
+    @Test fun startupProbeBurstUses400kDrainFloorEvenOnIdleTick() {
+        val state = VideoAdmission()
+        state.sample("v", 10, 0.0, 1, 300_000, -1)
+        assertTrue(state.sample("v", 36, 6.76, 4, 300_000, -1))
+        assertEquals(3, state.level)
+        assertEquals(400_000, state.senderBitrateBps(15))
+        state.sample("v", 36, 6.76, 4, 300_000, -1)
+        assertEquals(400_000, state.senderBitrateBps(15))
+    }
 }

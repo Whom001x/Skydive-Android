@@ -4,7 +4,7 @@
 
 Skydive Android is an unofficial Kotlin client for Skydive. Describe a task by voice or text, share your screen, and follow the assistant's replies in a floating bubble. With your permission, the assistant can tap, swipe, drag, and type on your device.
 
-**[Download the 0.8.6 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.6/Skydive-0.8.6-clean.apk)** · [Release notes and SHA-256](https://github.com/Whom001x/Skydive-Android/releases/tag/v0.8.6) · [MIT license](LICENSE)
+**[Download the 0.8.8 APK](https://github.com/Whom001x/Skydive-Android/releases/download/v0.8.8/Skydive-0.8.8-clean.apk)** · [Release notes and SHA-256](https://github.com/Whom001x/Skydive-Android/releases/tag/v0.8.8) · [MIT license](LICENSE)
 
 Android 8.0 or later is required. The package name is `app.skydive.companion`, so you can install this build alongside the earlier test app. The two apps have separate settings and permissions.
 
@@ -32,7 +32,7 @@ The app interface is in Simplified Chinese. The steps below include the labels y
 
 | On-screen label | What it does |
 | --- | --- |
-| 画面上限 · Frame rate | Choose a 30 fps cap (default) or 15 fps. The app checks the send queue and available uplink roughly every 200 ms. It prioritizes the newest frame, lowers frame rate and bitrate during congestion, and restores them in stages. |
+| 画面上限 · Frame rate | Choose a 30 fps cap (default) or 15 fps. The app checks send queue delay, packet loss, and available uplink roughly every 100 ms. It ignores the unconfirmed initial 300 kbps probe before RTCP arrives, lowers frame rate first to drain zero-loss keyframe bursts without choking bitrate, backs off both frame rate and bitrate on real packet loss or low bandwidth, and restores them in stages. |
 | 推理强度 · Reasoning effort | Before starting a session, choose **原设置** (xhigh, default) or **轻量** (low). Low may reduce delays on some tasks and reduce accuracy on complex tasks. Both modes use the same model and account permissions. |
 | 会话开始时的麦克风 · Microphone at startup | Select **静音** to start the next session muted. If you granted microphone access, you can unmute from the overlay during the session. |
 | 鼠标速度 · Gesture speed | Choose **慢速** (Deliberate), **默认** (Default), or **最快** (Fastest). This changes local gesture timing. Model speed is controlled separately by the service. |
@@ -42,7 +42,7 @@ The app interface is in Simplified Chinese. The steps below include the labels y
 ## Privacy and limitations
 
 - The client contacts ChatGPT to check usage and establish a WebRTC session. It sends your instructions, shared screen content, and microphone audio when enabled. Keep passwords, payment screens, and private messages out of the shared area.
-- The accessibility service can perform gestures and read the focused input field when entering text. After detecting a window change, the client rejects input based on the old window and waits for a fresh frame. It still accepts release and stop commands. Actions can repeat or miss their target. End the session if anything unexpected happens.
+- The accessibility service can perform gestures and read the focused input field when entering text. After detecting a window change, the client briefly suppresses transition frames, rejects input based on the old window until a fresh frame arrives, keeps static refresh alive, and still accepts release and stop commands. Stale skipped commands report `skipped / stale_context`, succeeded commands use start timestamps, and `telemetry.report` batches are sent asynchronously after command results. Actions can repeat or miss their target. End the session if anything unexpected happens.
 - The app encrypts your credentials on the device with a key held in Android Keystore. It keeps local session state in memory. Never include tokens, account details, connection data, or private screenshots in bug reports.
 - Use this app only on devices and services you have permission to control. The project is independent of OpenAI. Service access, usage limits, and interface availability can change.
 

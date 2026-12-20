@@ -25,9 +25,13 @@ object ScreenFrameBus {
     @Volatile var focusBarrierMs = 0L
         private set
 
+    internal fun transition() { active?.transition() }
+    internal fun queueFeedback(delayMs: Int) { active?.queueFeedback(delayMs) }
+
     internal fun focusChanged(atMs: Long) {
         if (active == null) return
         focusBarrierMs = maxOf(focusBarrierMs,atMs)
+        transition()
         requestFresh()
     }
 
